@@ -20,13 +20,14 @@ CONTENTS                                                  *deepwhite-contents*
 
 Requires Neovim 0.7+ and a truecolor terminal. Install Verf/deepwhite.nvim
 with your plugin manager, or put it on 'runtimepath'. No setup is required
-for the defaults: >vim
+for either variant: >vim
     colorscheme deepwhite
 <
-Configure the theme BEFORE loading it: >lua
-    require('deepwhite').setup({ low_blue_light = true })
-    vim.cmd('colorscheme deepwhite')
+This selects the original warm background (#FAF2EB). For the neutral
+background (#FAFAFA), use: >vim
+    colorscheme deepwhite-neutral
 <
+Call setup() before loading either variant if you want custom options.
 The theme sets 'background' to "light" and enables 'termguicolors'. It does
 not provide a dark variant. An undercurl-capable terminal is recommended
 for diagnostic underlines.
@@ -51,8 +52,8 @@ Defaults: >lua
 <
 setup() incrementally updates previous options. Omitted options, including
 callbacks, are retained; setup() and setup({}) do not reset them. Calling
-setup() does not reload the theme. Apply changes with :colorscheme deepwhite.
-Replace a previous callback with an empty function to remove its effect.
+setup() does not reload the theme. Run :colorscheme with the desired variant
+again to apply changes. Replace a callback with an empty function to remove it.
 
 The boolean options require booleans; hooks require functions. Invalid
 types report an error without updating the saved options.
@@ -61,17 +62,20 @@ types report an error without updating the saved options.
 3. OPTIONS                                                 *deepwhite-options*
 
 low_blue_light ~
-    Default: false. Selects neutral/cooler #FAFAFA instead of warm #FAF2EB.
-    This compensates for an external warm filter; it does NOT reduce blue
-    light by itself or provide a medical eye-care guarantee.
+    Default: false. For compatibility, true makes :colorscheme deepwhite use
+    the neutral #FAFAFA background. deepwhite-neutral uses the neutral palette
+    regardless of this option. Remove the old option (or set it to false if
+    already configured in this session) to switch by name.
+    A neutral background can compensate for an external warm filter. The
+    theme does not reduce blue light itself.
 
 terminal_colors ~
     Default: false. Opt in to Neovim terminal ANSI colors. See
     |deepwhite-terminal-colors| for persistence and external preset limits.
 
 on_colors(colors) ~
-    Default: empty function. Mutate a fresh palette after the background
-    option is applied, before highlight groups and terminal colors are made.
+    Default: empty function. Mutate a fresh palette after variant selection,
+    before highlight groups and terminal colors are made.
     Original base*, light_* and bright_* colors remain available.
 
 on_highlights(groups, colors) ~
@@ -82,7 +86,7 @@ on_highlights(groups, colors) ~
 4. COLOR AND HIGHLIGHT OVERRIDES                         *deepwhite-overrides*
 
 Order on every load:
-    palette -> background option -> on_colors -> terminal defaults
+    palette -> variant background -> on_colors -> terminal defaults
     -> groups -> on_highlights -> apply highlights -> optional terminal colors
 
 Hooks mutate their arguments; return values are ignored. For example: >lua
@@ -178,16 +182,18 @@ overrides still update white and bright black unless set explicitly using
 terminal_white or terminal_bright_black. Original bright_* colors remain
 background accents; they are not the terminal_bright_* foreground roles.
 
-External presets in extra/ are generated warm-background files for Kitty,
-WezTerm, Windows Terminal, Xresources, Ghostty, Alacritty, Rio, Warp, foot,
-iTerm2 and vivid. Neither low_blue_light nor on_colors rewrites them.
+External presets in extra/ cover Kitty, WezTerm, Windows Terminal, Xresources,
+Ghostty, Alacritty, Rio, Warp, foot, iTerm2, vivid and Yazi. The original files
+use the warm #FAF2EB background. Choose the file with _low_blue_light before
+its extension for the #FAFAFA background, matching deepwhite-neutral.
+Neovim options and user hooks do not switch or rewrite these files.
 See docs/TERMINALS.md for installation paths and current format boundaries.
 
 From the repository root, generate/check with Lua 5.1+ or LuaJIT: >sh
     lua scripts/generate_extras.lua
     lua scripts/generate_extras.lua --check
 <
-The script reads only the default palette and does not execute user hooks.
+The script reads the shared palette for both variants without running hooks.
 Check mode is read-only and fails on missing/stale files. Edit the palette
 or generator, not the output files. foot requires the colors-light format
 (1.26+). Warp has no documented separate selection-color fields.
@@ -236,8 +242,9 @@ Other workflow UI ~
     appropriate. This is not a promise for every plugin option or version.
 
 lualine ~
-    Select theme = 'deepwhite' in lualine's options. Importing the theme
-    does not change 'fillchars'. Previous horizontal-line decoration is
+    Use theme = 'auto' in lualine's options to follow Neovim, or select
+    'deepwhite' or 'deepwhite-neutral' explicitly. Importing a theme does
+    not change 'fillchars'. Previous horizontal-line decoration is
     optional and belongs in user configuration: >lua
         vim.opt_global.fillchars:append({ stl = '─', stlnc = '─' })
         vim.opt_local.fillchars:append({ stl = '─', stlnc = '─' })
@@ -246,8 +253,8 @@ lualine ~
 7. TROUBLESHOOTING                                 *deepwhite-troubleshooting*
 
 Options appear ineffective ~
-    Call setup before :colorscheme deepwhite, or reload the colorscheme
-    after setup. Check whether another plugin overrides the same groups.
+    Call setup before :colorscheme, or reload your variant after setup.
+    Check whether another plugin overrides the same groups.
 
 An override has no visible effect ~
     Check for a link in the group definition and replace the definition

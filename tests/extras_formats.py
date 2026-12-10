@@ -56,25 +56,33 @@ def contrast(foreground, background):
     return (b + 0.05) / (a + 0.05)
 
 
-def toml(name):
-    with (EXTRA / name).open("rb") as source:
-        return tomllib.load(source)
-
-
-def simple_lines(name):
-    return [line.strip() for line in (EXTRA / name).read_text().splitlines()
-            if line.strip() and not line.lstrip().startswith(("#", "!"))]
-
-
 class ExtrasFormats(unittest.TestCase):
+    low_blue_light = False
+    bg = "#FAF2EB"
+
+    @classmethod
+    def path(cls, name):
+        if cls.low_blue_light:
+            stem, extension = name.rsplit(".", 1)
+            name = f"{stem}_low_blue_light.{extension}"
+        return EXTRA / name
+
+    def toml(self, name):
+        with self.path(name).open("rb") as source:
+            return tomllib.load(source)
+
+    def simple_lines(self, name):
+        return [line.strip() for line in self.path(name).read_text().splitlines()
+                if line.strip() and not line.lstrip().startswith(("#", "!"))]
+
     @classmethod
     def setUpClass(cls):
-        cls.windows = json.loads((EXTRA / "deepwhite_windows_terminal.json").read_text())
+        cls.scheme_name = "deepwhite-low-blue-light" if cls.low_blue_light else "deepwhite"
+        cls.windows = json.loads(cls.path("deepwhite_windows_terminal.json").read_text())
         keys = ["purple" if name == "magenta" else name for name in NAMES]
         cls.ansi = [hex_color(cls.windows[key]) for key in keys]
         cls.ansi += [hex_color(cls.windows["bright" + key.title()]) for key in keys]
         cls.fg = hex_color(cls.windows["foreground"])
-        cls.bg = hex_color(cls.windows["background"])
         cls.selected = hex_color(cls.windows["selectionBackground"])
 
     def terminal(self, foreground, background, ansi):
@@ -155,12 +163,15 @@ class ExtrasFormats(unittest.TestCase):
 
     def test_windows_terminal(self):
         self.terminal(self.windows["foreground"], self.windows["background"], self.ansi)
-        self.assertEqual(self.windows["name"], "deepwhite")
+        self.assertEqual(self.windows["name"], self.scheme_name)
         hex_color(self.windows["cursorColor"])  # Intentional application-specific shade.
         self.selection(self.fg, self.windows["selectionBackground"])
+        if self.low_blue_light:
+            warm = json.loads(ExtrasFormats.path("deepwhite_windows_terminal.json").read_text())
+            self.assertEqual(self.windows, dict(warm, name=self.scheme_name, background=self.bg))
 
     def test_kitty(self):
-        pairs = [line.split(None, 1) for line in simple_lines("deepwhite_kitty.conf")]
+        pairs = [line.split(None, 1) for line in self.simple_lines("deepwhite_kitty.conf")]
         values = dict(pairs)
         self.assertEqual(len(pairs), len(values), "Duplicate Kitty option")
         self.terminal(values["foreground"], values["background"], [values[f"color{i}"] for i in range(16)])
@@ -172,9 +183,9 @@ class ExtrasFormats(unittest.TestCase):
             hex_color(value)
 
     def test_wezterm(self):
-        data = toml("deepwhite_wezterm.toml")
+        data = self.toml("deepwhite_wezterm.toml")
         colors = data["colors"]
-        self.assertEqual(data["metadata"]["name"], "deepwhite")
+        self.assertEqual(data["metadata"]["name"], self.scheme_name)
         self.terminal(colors["foreground"], colors["background"], colors["ansi"] + colors["brights"])
         self.selection(colors["selection_fg"], colors["selection_bg"])
         self.assertEqual([colors[key] for key in ("cursor_bg", "cursor_border", "cursor_fg")],
@@ -183,7 +194,7 @@ class ExtrasFormats(unittest.TestCase):
 
     def test_xresources(self):
         values = {}
-        for line in simple_lines("deepwhite_xresources.Xresources"):
+        for line in self.simple_lines("deepwhite_xresources.Xresources"):
             match = re.fullmatch(r"\*(\w+):\s*(#[0-9a-fA-F]{6})", line)
             self.assertIsNotNone(match, line)
             key, value = match.groups()
@@ -194,7 +205,7 @@ class ExtrasFormats(unittest.TestCase):
 
     def test_ghostty(self):
         values, palette = {}, {}
-        for line in simple_lines("deepwhite_ghostty.conf"):
+        for line in self.simple_lines("deepwhite_ghostty.conf"):
             key, value = (part.strip() for part in line.split("=", 1))
             target = palette if key == "palette" else values
             if key == "palette":
@@ -210,7 +221,7 @@ class ExtrasFormats(unittest.TestCase):
         self.assertEqual([values["cursor-color"], values["cursor-text"]], [self.fg, self.bg])
 
     def test_alacritty(self):
-        data = toml("deepwhite_alacritty.toml")
+        data = self.toml("deepwhite_alacritty.toml")
         self.assertEqual(set(data), {"colors"})
         c = data["colors"]
         self.assertEqual(set(c), {"primary", "normal", "bright", "cursor", "vi_mode_cursor", "selection", "search"})
@@ -225,7 +236,7 @@ class ExtrasFormats(unittest.TestCase):
             self.assertGreaterEqual(contrast(pair["foreground"], pair["background"]), 4.5)
 
     def test_rio(self):
-        data = toml("deepwhite_rio.toml")
+        data = self.toml("deepwhite_rio.toml")
         self.assertEqual(set(data), {"colors"})
         c = data["colors"]
         search = {f"search-{kind}-{side}" for kind in ("match", "focused-match") for side in ("foreground", "background")}
@@ -242,9 +253,9 @@ class ExtrasFormats(unittest.TestCase):
             self.assertGreaterEqual(contrast(c[f"search-{kind}-foreground"], c[f"search-{kind}-background"]), 4.5)
 
     def test_warp(self):
-        data = yaml.safe_load((EXTRA / "deepwhite_warp.yaml").read_text())
+        data = yaml.safe_load(self.path("deepwhite_warp.yaml").read_text())
         self.assertEqual(set(data), {"name", "accent", "cursor", "background", "foreground", "details", "terminal_colors"})
-        self.assertEqual(data["name"], "DeepWhite")
+        self.assertEqual(data["name"], "DeepWhite Low Blue Light" if self.low_blue_light else "DeepWhite")
         self.assertEqual(data["details"], "lighter")
         self.assertEqual(data["accent"], self.ansi[4])
         self.assertEqual(data["cursor"], self.fg)
@@ -254,7 +265,7 @@ class ExtrasFormats(unittest.TestCase):
 
     def test_foot(self):
         ini = configparser.ConfigParser(interpolation=None)
-        ini.read(EXTRA / "deepwhite_foot.ini", encoding="utf-8")
+        ini.read(self.path("deepwhite_foot.ini"), encoding="utf-8")
         self.assertEqual(ini.sections(), ["colors-light"])
         c = ini["colors-light"]
         self.assertEqual(set(c), {"foreground", "background", "cursor", "selection-foreground", "selection-background"} |
@@ -268,7 +279,7 @@ class ExtrasFormats(unittest.TestCase):
         self.assertEqual([color(value) for value in c["cursor"].split()], [self.bg, self.fg])
 
     def test_iterm2(self):
-        with (EXTRA / "deepwhite.itermcolors").open("rb") as source:
+        with self.path("deepwhite.itermcolors").open("rb") as source:
             data = plistlib.load(source)
         def color(entry):
             self.assertEqual(set(entry), {"Red Component", "Green Component", "Blue Component", "Alpha Component", "Color Space"})
@@ -288,7 +299,7 @@ class ExtrasFormats(unittest.TestCase):
         self.assertEqual([c["Bold Color"], c["Cursor Color"], c["Cursor Text Color"]], [self.fg, self.fg, self.bg])
 
     def test_vivid(self):
-        data = yaml.safe_load((EXTRA / "vivid_themes_deepwhite.yml").read_text())
+        data = yaml.safe_load(self.path("vivid_themes_deepwhite.yml").read_text())
         colors = {key: hex_color("#" + value) for key, value in data["colors"].items()}
         self.assertEqual({key: colors[key] for key in ("base8", "light_yellow", "light_cyan")},
                          {"base8": "#FAF4F0", "light_yellow": "#FAFAC8", "light_cyan": "#C8FAFA"})
@@ -318,11 +329,12 @@ class ExtrasFormats(unittest.TestCase):
                 styles(value, key)
 
     def test_yazi(self):
-        data = toml("deepwhite_yazi.toml")
+        data = self.toml("deepwhite_yazi.toml")
         self.assertEqual(set(data), set("app mgr indicator tabs mode status which confirm spot notify "
                                         "pick input cmp tasks help filetype".split()))
         self.assertEqual(data["app"], {"overall": {"bg": self.bg}})
         self.assertEqual(data["status"]["overall"], {"fg": self.fg, "bg": self.bg})
+        self.assertEqual(data["which"]["mask"], {"bg": self.bg})
         self.assertNotIn("syntect_theme", data["mgr"])
         for section, key in [("indicator", "current"), ("input", "selected"), ("cmp", "active")]:
             self.selection(data[section][key]["fg"], data[section][key]["bg"])
@@ -355,7 +367,8 @@ class ExtrasFormats(unittest.TestCase):
         styles += [(f"filetype.rules[{i}]", rule) for i, rule in enumerate(rules)]
         for path, style in styles:
             with self.subTest(style=path):
-                bg = hex_color(style.get("bg", self.bg))
+                background = data["which"]["mask"]["bg"] if path.startswith("which.") else self.bg
+                bg = hex_color(style.get("bg", background))
                 if "fg" not in style:
                     continue
                 fg = hex_color(style["fg"])
@@ -363,6 +376,11 @@ class ExtrasFormats(unittest.TestCase):
                     bg = self.bg
                 minimum = 3 if path == "mgr.border_style" else 7 if fg == self.fg else 4.5
                 self.assertGreaterEqual(contrast(fg, bg), minimum)
+
+
+class LowBlueLightFormats(ExtrasFormats):
+    low_blue_light = True
+    bg = "#FAFAFA"
 
 
 if __name__ == "__main__":

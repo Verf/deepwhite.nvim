@@ -71,8 +71,9 @@ are not certified by those checks.
 
 ### Generated extras
 
-All files in `extra/` are generated from the default Lua palette by
-`scripts/generate_extras.lua`; do not hand-edit the outputs. With Lua 5.1+ / LuaJIT:
+All files in `extra/` are generated from the shared Lua palette by
+`scripts/generate_extras.lua`. It emits a warm file and a `_low_blue_light` variant
+for each format; do not hand-edit the outputs. With Lua 5.1+ / LuaJIT:
 
 ```sh
 lua scripts/generate_extras.lua

@@ -117,10 +117,36 @@ for _, name in ipairs { 'FloatShadow', 'FloatShadowThrough' } do
     end)
 end
 
-test('cold background reload', function()
+test('legacy low_blue_light still works under the original name', function()
     theme.setup { low_blue_light = true }
     vim.cmd 'colorscheme deepwhite'
+    eq(vim.g.colors_name, 'deepwhite')
     eq(hl('Normal').bg, hex '#FAFAFA')
+end)
+
+test('named variants switch without changing setup options', function()
+    local before = config.options
+    local events = {}
+    local id = vim.api.nvim_create_autocmd('ColorScheme', {
+        callback = function(event) events[#events + 1] = event.match end,
+    })
+    local ok, err = pcall(function()
+        for _, variant in ipairs {
+            { 'deepwhite-neutral', '#FAFAFA' },
+            { 'deepwhite', '#FAF2EB' },
+            { 'deepwhite-neutral', '#FAFAFA' },
+        } do
+            local name, background = unpack(variant)
+            vim.cmd('colorscheme ' .. name)
+            eq(vim.g.colors_name, name)
+            eq(hl('Normal').bg, hex(background))
+            eq(config.options.low_blue_light, false)
+            assert(config.options == before, 'Loading a variant must not replace saved options')
+        end
+        eq(events, { 'deepwhite-neutral', 'deepwhite', 'deepwhite-neutral' })
+    end)
+    vim.api.nvim_del_autocmd(id)
+    if not ok then error(err, 0) end
 end)
 
 test('theme switch and repeated load', function()
@@ -275,10 +301,10 @@ test('first load from dark background runs hooks once', function()
     eq(vim.o.background, 'light')
 end)
 
-test('color and highlight hooks order and reload', function()
+test('color and highlight hooks order and reload with the named neutral theme', function()
     local trace = {}
     theme.setup {
-        low_blue_light = true,
+        terminal_colors = true,
         on_colors = function(c)
             eq(c.base7, '#FAFAFA')
             trace[#trace + 1] = 'colors'
@@ -297,8 +323,9 @@ test('color and highlight hooks order and reload', function()
     }
     for _ = 1, 2 do
         trace = {}
-        vim.cmd 'colorscheme deepwhite'
+        vim.cmd 'colorscheme deepwhite-neutral'
         eq(trace, { 'colors', 'highlights' })
+        eq(vim.g.terminal_color_0, '#202122')
         eq(hl('Normal').fg, hex '#202122')
         eq(hl('Comment').fg, hex '#884400')
         eq(hl('Comment').italic, true)
@@ -336,15 +363,23 @@ for _, hook in ipairs { 'on_colors', 'on_highlights' } do
     end)
 end
 
-test('lualine uses color hook without highlight side effects', function()
-    local highlights_called = false
+test('lualine variants use the color hook without highlight side effects', function()
+    local backgrounds, highlights_called = {}, false
     theme.setup {
-        on_colors = function(c) c.base7 = '#FFFFFF' end,
+        on_colors = function(c)
+            backgrounds[#backgrounds + 1] = c.base7
+            c.base0 = '#202122'
+        end,
         on_highlights = function() highlights_called = true end,
     }
-    package.loaded['lualine.themes.deepwhite'] = nil
-    local lualine = require 'lualine.themes.deepwhite'
-    eq(lualine.normal.b.bg, '#FFFFFF')
+    for _, name in ipairs { 'deepwhite', 'deepwhite-neutral' } do
+        local module = 'lualine.themes.' .. name
+        package.loaded[module] = nil
+        local lualine = require(module)
+        eq(lualine.normal.b.bg, backgrounds[#backgrounds])
+        eq(lualine.normal.b.fg, '#202122')
+    end
+    eq(backgrounds, { '#FAF2EB', '#FAFAFA' })
     eq(highlights_called, false)
 end)
 
@@ -788,7 +823,7 @@ local extras = dofile 'tests/extra.lua'
 local generator = dofile 'scripts/generate_extras.lua'
 test('generated extras are deterministic and ignore active user configuration', function()
     local expected = generator.render()
-    eq(#vim.tbl_keys(expected), 12)
+    eq(#vim.tbl_keys(expected), 24)
     theme.setup {
         low_blue_light = true,
         on_colors = function() error 'Extras must not execute user color hooks' end,
@@ -808,11 +843,12 @@ test('extras check detects drift and missing files without writing', function()
             assert(file:close())
         end
         assert(vim.fn.writefile({ 'deliberate drift' }, directory .. '/deepwhite_kitty.conf') == 0)
-        assert(vim.fn.delete(directory .. '/deepwhite_yazi.toml') == 0)
-        local changed = { 'deepwhite_kitty.conf', 'deepwhite_yazi.toml' }
+        local missing = 'deepwhite_yazi_low_blue_light.toml'
+        assert(vim.fn.delete(directory .. '/' .. missing) == 0)
+        local changed = { 'deepwhite_kitty.conf', missing }
         eq(generator.write(true, directory), changed)
         eq(vim.fn.readfile(directory .. '/deepwhite_kitty.conf'), { 'deliberate drift' })
-        eq(vim.fn.filereadable(directory .. '/deepwhite_yazi.toml'), 0)
+        eq(vim.fn.filereadable(directory .. '/' .. missing), 0)
         eq(generator.write(false, directory), changed)
         eq(generator.write(true, directory), {})
     end)

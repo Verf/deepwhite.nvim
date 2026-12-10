@@ -28,10 +28,7 @@ With lazy.nvim, configure the theme **before** loading it:
     'Verf/deepwhite.nvim',
     lazy = false,
     priority = 1000,
-    opts = {
-        low_blue_light = false,
-        terminal_colors = false,
-    },
+    opts = { terminal_colors = false },
     config = function(_, opts)
         require('deepwhite').setup(opts)
         vim.cmd [[colorscheme deepwhite]]
@@ -45,13 +42,14 @@ With packer.nvim:
 use {
     'Verf/deepwhite.nvim',
     config = function()
-        require('deepwhite').setup({ low_blue_light = false })
         vim.cmd [[colorscheme deepwhite]]
     end,
 }
 ```
 
-No `setup()` call is needed if you want the defaults: `:colorscheme deepwhite` is enough.
+No `setup()` call is needed to select either variant. Use `:colorscheme deepwhite` for warm paper
+(`#FAF2EB`), or `:colorscheme deepwhite-neutral` for neutral white (`#FAFAFA`). In the examples
+above, replace `deepwhite` in the `colorscheme` command to select the neutral variant.
 
 Editor help is available at `:help deepwhite`. Plugin managers normally generate its tags;
 for a manual installation, run `:helptags /path/to/deepwhite.nvim/doc` once.
@@ -70,22 +68,23 @@ require('deepwhite').setup({
 vim.cmd [[colorscheme deepwhite]]
 ```
 
-- `low_blue_light`: use a neutral/cooler `#FAFAFA` background instead of the warm `#FAF2EB`.
-  This compensates for an **external** warm filter such as f.lux; it does not reduce blue light itself
-  or provide a medical eye-care guarantee.
+- `low_blue_light`: compatibility option. When `true`, `:colorscheme deepwhite` still uses `#FAFAFA`.
+  `deepwhite-neutral` always starts from the neutral palette, regardless of this option. To switch
+  by name, remove the old option (or set it to `false` if already configured in this session).
+  A neutral background can compensate for an external warm filter; the theme does not reduce blue light itself.
 - `terminal_colors`: opt in to setting `vim.g.terminal_color_0` through `vim.g.terminal_color_15`.
   The default is **false**, which leaves all existing values untouched. Disabling it later does not
   restore or clear previously set values. Enable it before opening terminal buffers; existing ones
   may need to be reopened. ANSI white slots deliberately use dark foregrounds for readability on light backgrounds.
   This controls terminals inside Neovim only; external terminal presets are separate static files (see below).
-- `on_colors(colors)`: mutate a fresh palette after the background option is applied, before groups
+- `on_colors(colors)`: mutate a fresh palette after the variant is selected, before groups
   and terminal colors are generated. Original `base*`, `light_*` and `bright_*` colors remain available.
 - `on_highlights(groups, colors)`: mutate or replace group definitions before they are applied.
   Use the same attributes as `nvim_set_hl`. Both hooks mutate their arguments; return values are ignored.
 
 `setup()` incrementally updates the previous options; omitted options, including callbacks, are retained.
-Calling `setup()` or `setup({})` alone does not reload the theme. Apply changes with
-`:colorscheme deepwhite`. To remove a previous callback, replace it with an empty function.
+Calling `setup()` or `setup({})` alone does not reload the theme. Run `:colorscheme` with the desired
+variant to apply changes. To remove a previous callback, replace it with an empty function.
 Boolean options require booleans and hooks require functions; invalid types report an error without updating options.
 
 ### Color and highlight overrides
@@ -130,7 +129,9 @@ vim.cmd [[colorscheme deepwhite]]
 A `link` takes precedence over other attributes, following Neovim's native semantics.
 For example, use `groups.Comment = { link = 'Type' }` to link a group, or replace a linked group
 with `{ fg = '#123456' }` to give it its own color. Hooks run on each theme load; lualine's theme
-module also evaluates `on_colors` when imported. Keep callbacks focused on modifying their arguments.
+module also evaluates `on_colors` when imported. Set lualine's `options.theme` to `'auto'` to follow
+Neovim when switching, or explicitly select `'deepwhite'` or `'deepwhite-neutral'`.
+Keep callbacks focused on modifying their arguments.
 Callback errors include the hook name and traceback and occur before the active highlights are cleared.
 
 The default informative foregrounds target a contrast ratio of at least 4.5:1; critical Git signs target
@@ -143,13 +144,14 @@ certification for all plugins, terminal filters or user overrides.
 ### External terminal presets
 
 Terminal presets, a vivid `LS_COLORS` theme, and a Yazi light theme are available in `extra/`.
-Expand the quick starts below, or see the [detailed terminal guide](docs/TERMINALS.md) for
-platform-specific notes.
+Each comes in a warm (`#FAF2EB`) and a neutral (`#FAFAFA`) variant. Pick the file ending in
+`_low_blue_light` before its extension to match Neovim's `deepwhite-neutral`.
+See the [detailed terminal guide](docs/TERMINALS.md) for platform-specific notes.
 
 <details>
 <summary>Supported tools, installation quick starts and preset generation</summary>
 
-The generated files in `extra/` use the warm `#FAF2EB` background. Supported terminals now include
+Supported terminals include
 **Ghostty, Alacritty, Rio, Warp, foot and iTerm2**, alongside Kitty, WezTerm, Windows Terminal and Xresources.
 All terminal presets share the default `get_terminal_colors()` slots used by `terminal_colors = true`.
 Terminal foregrounds are designed independently for text on a single paper background, not copied
@@ -219,8 +221,8 @@ categories with terminal-specific foregrounds rather than merging them into ANSI
 Setuid files use light text on the terminal red background. Existing subtle background tints,
 terminal cursors, tabs and borders are retained. WezTerm's indexed color 16 follows normal blue, and indexed color 17 remains the background.
 
-These are static warm-background presets: `on_colors` and `low_blue_light` do not rewrite them.
-Tests target at least **7:1** for default body text and neutral ANSI slots (0, 7, 8, 15), and
+Both variants are static presets; changing Neovim options or hooks does not switch or rewrite them.
+Tests on both backgrounds target at least **7:1** for default body text and neutral ANSI slots (0, 7, 8, 15), and
 **4.5:1** for chromatic ANSI slots, including bright variants. Vivid uses the same 7:1 body / 4.5:1
 colored-style targets. Color checks guard recognizable ANSI roles, moderate saturation, normal/bright
 lightness steps and separation between different colors (Delta E 76 >= 25, or >= 40 between blue
@@ -238,15 +240,18 @@ lua scripts/generate_extras.lua
 lua scripts/generate_extras.lua --check
 ```
 
-The generator reads the pure default Lua palette without loading user configuration or executing hooks.
+The generator renders both backgrounds from the shared Lua palette without loading user configuration or executing hooks.
 `--check` is read-only and fails on stale/missing outputs; CI checks both generation consistency and
 serialized JSON/TOML/YAML/INI/plist formats. Neovim with `-l` support can also run this script; see the guide.
 
 #### Installation quick starts
 
 Use the files from `extra/` in your checkout; replace `/absolute/path/to/deepwhite.nvim` below with
-its real path. Create destination directories when needed. Merge snippets into your existing
-configuration sections/tables rather than replacing the whole configuration or duplicating sections.
+its real path. The examples use the warm files. To use the neutral variant, substitute the matching
+`_low_blue_light` file. Select `deepwhite-low-blue-light` in WezTerm and Windows Terminal,
+**DeepWhite Low Blue Light** in Warp, or **deepwhite_low_blue_light** in iTerm2.
+If you install a preset under a new filename (e.g. Ghostty or Rio), reference that filename in your config.
+Create destination directories when needed. Merge snippets into existing tables without duplicating sections.
 
 ##### Kitty
 
@@ -372,10 +377,12 @@ set -gx LS_COLORS (vivid generate /absolute/path/to/deepwhite.nvim/extra/vivid_t
 
 ##### Yazi
 
-Copy [`extra/deepwhite_yazi.toml`](extra/deepwhite_yazi.toml) to `~/.config/yazi/theme.toml`
+Copy [`extra/deepwhite_yazi.toml`](extra/deepwhite_yazi.toml) or its
+[neutral variant](extra/deepwhite_yazi_low_blue_light.toml) to `~/.config/yazi/theme.toml`
 (Windows: `%APPDATA%\yazi\config\theme.toml`), or merge it into your existing `theme.toml`.
-Restart Yazi. This is a standalone light theme, not a `ya pkg` flavor. Use a light terminal profile
-for readable default text and code previews. See the [Yazi installation notes](docs/TERMINALS.md#yazi).
+Both explicitly set a light background for the `c` and `g` menus. Restart Yazi after changing themes.
+This is a standalone light theme, not a `ya pkg` flavor. Use a light terminal profile for readable
+unstyled text and code previews. See the [Yazi installation notes](docs/TERMINALS.md#yazi).
 
 </details>
 

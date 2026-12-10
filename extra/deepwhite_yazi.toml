@@ -48,6 +48,7 @@ progress_normal = { fg = "#31692D", bg = "#D4FAD4" }
 progress_error = { fg = "#AD3535", bg = "#FAD4D4" }
 
 [which]
+mask = { bg = "#FAF2EB" }
 border = { fg = "#36549E" }
 cand = { fg = "#1A656D", bold = true }
 rest = { fg = "#595855" }

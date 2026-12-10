@@ -81,6 +81,7 @@ local function render_yazi(c)
         { 'progress_error', red, c.light_red },
     })
     section('which', {
+        { 'mask', nil, paper },
         { 'border', blue },
         { 'cand', cyan, nil, 'bold' },
         { 'rest', muted },
@@ -137,15 +138,13 @@ local function render_yazi(c)
     return text(lines)
 end
 
-function M.render()
-    -- colors.lua is pure Lua. Deliberately do not load deepwhite.config or invoke hooks.
-    local palette = dofile 'lua/deepwhite/colors.lua'
-    local c = palette.get_colors { low_blue_light = false }
-    local ansi = palette.get_terminal_colors(c)
+local function render_variant(c, ansi, low_blue_light)
     local result = {}
+    local scheme_name = low_blue_light and 'deepwhite-low-blue-light' or 'deepwhite'
+    local display_name = low_blue_light and 'DeepWhite Low Blue Light' or 'DeepWhite'
 
     local kitty = {
-        '# name: DeepWhite',
+        '# name: ' .. display_name,
         '## author: Verf',
         '## license: MIT',
         '## upstream: https://github.com/Verf/deepwhite.nvim',
@@ -180,7 +179,7 @@ function M.render()
     local wezterm = {
         banner:sub(1, -2),
         '[metadata]',
-        'name = "deepwhite"',
+        'name = ' .. quoted(scheme_name),
         'author = "Verf"',
         'origin_url = "https://github.com/Verf/deepwhite.nvim"',
         '',
@@ -233,7 +232,7 @@ function M.render()
     local windows = {
         background = c.base7,
         foreground = c.base0,
-        name = 'deepwhite',
+        name = scheme_name,
         cursorColor = '#7A7571',
         selectionBackground = c.base5,
     }
@@ -333,7 +332,7 @@ function M.render()
 
     local warp = {
         banner:sub(1, -2),
-        'name: DeepWhite',
+        'name: ' .. display_name,
         'accent: ' .. quoted(ansi[5]),
         'cursor: ' .. quoted(c.base0),
         'background: ' .. quoted(c.base7),
@@ -529,6 +528,20 @@ unimportant:
   font-style: faint]]
     result['vivid_themes_deepwhite.yml'] = text(vivid)
     result['deepwhite_yazi.toml'] = render_yazi(c)
+    return result
+end
+
+function M.render()
+    -- colors.lua is pure Lua. Deliberately do not load deepwhite.config or invoke hooks.
+    local palette = dofile 'lua/deepwhite/colors.lua'
+    local result = {}
+    for _, low_blue_light in ipairs { false, true } do
+        local c = palette.get_colors { low_blue_light = low_blue_light }
+        for name, content in pairs(render_variant(c, palette.get_terminal_colors(c), low_blue_light)) do
+            local filename = low_blue_light and name:gsub('(%.[^.]+)$', '_low_blue_light%1') or name
+            result[filename] = content
+        end
+    end
     return result
 end
 

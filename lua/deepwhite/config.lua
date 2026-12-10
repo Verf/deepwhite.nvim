@@ -7,6 +7,11 @@ M.options = {
     on_highlights = function(groups, colors) end,
 }
 
+function M.options_for(name)
+    if name == 'deepwhite-neutral' then return vim.tbl_extend('force', M.options, { low_blue_light = true }) end
+    return M.options
+end
+
 function M.setup(options)
     if options == nil then return end
     assert(type(options) == 'table', 'deepwhite.nvim: setup options must be a table')

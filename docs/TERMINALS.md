@@ -5,8 +5,11 @@ Ghostty, Alacritty, Rio, Warp, foot and iTerm2**, plus vivid's `LS_COLORS` theme
 and a light UI theme for Yazi. The list includes newer terminals and established
 alternatives; it is not a popularity ranking or a claim to cover every terminal emulator.
 
-All terminal presets share the default warm background (`#FAF2EB`), foreground
-and ANSI slots 0–15 from `lua/deepwhite/colors.lua`. The editor can pair dark text
+Every extra comes in two variants from `lua/deepwhite/colors.lua`: the original
+filename for the default warm background (`#FAF2EB`), and a file with
+`_low_blue_light` before the extension for the neutral background (`#FAFAFA`),
+matching Neovim's `deepwhite-neutral`. Both terminal variants share the same
+default foreground and ANSI slots 0–15. The editor can pair dark text
 with pastel background accents; a terminal preset cannot assign such pairs to
 each kind of application output. Its foreground palette is therefore designed
 independently for text on one background, sharing DeepWhite's character rather
@@ -30,14 +33,15 @@ Color checks preserve broad ANSI hue roles and HSV saturation between 35% and
 chromatic roles have Delta E 76 >= 25 separation, including mixed normal/bright
 usage. These are regression guards, not visual-style or color-vision certification
 or a requirement for equal brightness. Warm paper and dark body text remain.
-`low_blue_light`, `terminal_colors` and user callbacks do not rewrite these files.
-Applications supplying their own RGB truecolors do not follow ANSI palette changes.
+The presets are static; `low_blue_light`, `terminal_colors` and user callbacks
+do not switch or rewrite them. Applications supplying their own RGB truecolors
+do not follow ANSI palette changes.
 
 The generator writes only repository extras, not your terminal configuration.
 The presets contain colors, not fonts, shell commands, shortcuts or window layout.
 Leave opacity at its opaque/default setting to reproduce the background faithfully.
-Contrast tests cover foregrounds against the default background, not arbitrary ANSI
-pairs, dim/faint text, reverse video, transparency or terminal color transformations.
+Contrast tests cover foregrounds against the two preset backgrounds, not arbitrary
+ANSI pairs, dim/faint text, reverse video, transparency or terminal color transformations.
 
 ## Generate and check
 
@@ -56,8 +60,8 @@ nvim --headless -u NONE -i NONE -n -l scripts/generate_extras.lua --check
 
 Normal mode updates only out-of-date files. `--check` is read-only, reports missing
 or stale files and exits nonzero. There are no templates to install and no runtime
-plugin dependencies. The script reads the pure default palette directly, without
-loading Neovim configuration or executing `on_colors` / `on_highlights`.
+plugin dependencies. The script renders both variants directly from the pure Lua
+palette without loading Neovim configuration or executing `on_colors` / `on_highlights`.
 
 Do not edit generated files in `extra/`. Change shared colors in the Lua palette;
 change application-specific fields or vivid/Yazi file category mappings in the generator.
@@ -96,6 +100,17 @@ PY
 
 The scene does not modify your configuration. Numeric checks and this scene are
 not a substitute for checking actual application output with your font/renderer.
+
+## Choosing a variant
+
+The install examples below use the warm files. For the neutral variant, use the
+matching `_low_blue_light` file in the same steps. Select `deepwhite-low-blue-light`
+in WezTerm or Windows Terminal, **DeepWhite Low Blue Light** in Warp, and
+**deepwhite_low_blue_light** in iTerm2. For tools that select themes by filename,
+use the name or path you installed the file under.
+
+Vivid generates `LS_COLORS`, not the terminal background. To match Neovim, use
+its neutral variant together with a neutral terminal preset.
 
 ## Existing tools
 
@@ -236,8 +251,9 @@ Sources: [official preset import and color settings](https://iterm2.com/document
 
 ## Yazi
 
-Copy [`extra/deepwhite_yazi.toml`](../extra/deepwhite_yazi.toml) to `theme.toml` in your
-Yazi configuration directory, then restart Yazi:
+Copy [`extra/deepwhite_yazi.toml`](../extra/deepwhite_yazi.toml) or its
+[neutral variant](../extra/deepwhite_yazi_low_blue_light.toml) to `theme.toml` in your Yazi
+configuration directory, then restart Yazi:
 
 - Linux/macOS: `${XDG_CONFIG_HOME:-$HOME/.config}/yazi/`
 - Windows: `%APPDATA%\yazi\config\`
@@ -249,9 +265,10 @@ entries if you want to use only DeepWhite. This is a standalone theme for the co
 by Yazi 26.9.1, not a flavor installed via `ya pkg`.
 
 DeepWhite styles the file panes, focused rows, tabs, status bar, menus and file types using explicit
-RGB colors. Built-in icons and syntax previews retain Yazi's defaults. Use a light truecolor terminal
-profile so unstyled text and previews remain readable; setting Yazi's paper background via
-`[app].overall.bg` also requires terminal support for OSC 11.
+RGB colors. `[which].mask.bg` gives the `c` and `g` key menus an explicit light background even when
+Yazi inherits a dark terminal background. Built-in icons and syntax previews retain Yazi's defaults.
+Use a light truecolor terminal profile so unstyled text and previews remain readable; setting Yazi's
+paper background via `[app].overall.bg` also requires terminal support for OSC 11.
 
 Sources: [Yazi configuration locations](https://yazi-rs.github.io/docs/configuration/overview/),
 [official theme reference](https://yazi-rs.github.io/docs/configuration/theme/).
@@ -270,6 +287,6 @@ python3 tests/extras_formats.py
 
 JSON, TOML, plist and INI use Python's standard parsers; YAML uses PyYAML. Tests
 check ANSI slot semantics, cursor/selection ordering, supported field names and
-foreground contrast. Original extras retained their parsed settings when moved to
+foreground contrast for both backgrounds. Original extras retained their parsed settings when moved to
 generation. These checks are **not** a claim that each terminal's application
 binary, GUI, fonts, renderer or all historical configuration versions were tested.
