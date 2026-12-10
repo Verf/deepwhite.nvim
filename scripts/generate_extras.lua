@@ -14,6 +14,129 @@ local function read(path)
     return content
 end
 
+local function render_yazi(c)
+    local ink, paper, selection, muted = c.base0, c.base7, c.base5, c.base1
+    local red, green, amber = c.terminal_red, c.terminal_green, c.terminal_yellow
+    local blue, magenta, cyan = c.terminal_blue, c.terminal_magenta, c.terminal_cyan
+    local warning, pink = c.terminal_warning, c.terminal_pink
+    local lines = {
+        banner:sub(1, -2),
+        '#:schema https://yazi-rs.github.io/schemas/theme.json',
+        '# DeepWhite light theme for Yazi. Install as theme.toml.',
+    }
+
+    local function style(fg, bg, modifier)
+        local fields = {}
+        if fg then append(fields, 'fg', fg) end
+        if bg then append(fields, 'bg', bg) end
+        if modifier then fields[#fields + 1] = modifier .. ' = true' end
+        return table.concat(fields, ', ')
+    end
+
+    local function section(name, styles)
+        lines[#lines + 1] = '\n[' .. name .. ']'
+        for _, item in ipairs(styles) do
+            lines[#lines + 1] = item[1] .. ' = { ' .. style(item[2], item[3], item[4]) .. ' }'
+        end
+    end
+
+    section('app', { { 'overall', nil, paper } })
+    section('mgr', {
+        { 'cwd', blue, nil, 'bold' },
+        { 'find_keyword', ink, c.light_yellow, 'underline' },
+        { 'find_position', ink, c.light_orange, 'bold' },
+        { 'symlink_target', ink, nil, 'italic' },
+        { 'marker_copied', green, green },
+        { 'marker_cut', red, red },
+        { 'marker_marked', cyan, cyan },
+        { 'marker_selected', amber, amber },
+        { 'count_copied', paper, green },
+        { 'count_cut', paper, red },
+        { 'count_selected', paper, amber },
+        { 'border_style', c.base2 },
+    })
+    section('indicator', {
+        { 'parent', ink, c.base6 },
+        { 'current', ink, selection, 'bold' },
+        { 'preview', nil, nil, 'underline' },
+    })
+    section('tabs', { { 'active', paper, ink, 'bold' }, { 'inactive', muted, c.base6 } })
+    section('mode', {
+        { 'normal_main', paper, ink, 'bold' },
+        { 'normal_alt', ink, c.base6 },
+        { 'select_main', paper, blue, 'bold' },
+        { 'select_alt', ink, c.light_blue },
+        { 'unset_main', paper, red, 'bold' },
+        { 'unset_alt', ink, c.light_red },
+    })
+    section('status', {
+        { 'overall', ink, paper },
+        { 'perm_type', blue },
+        { 'perm_read', amber },
+        { 'perm_write', red },
+        { 'perm_exec', green },
+        { 'perm_sep', muted },
+        { 'progress_label', nil, nil, 'bold' },
+        { 'progress_normal', green, c.light_green },
+        { 'progress_error', red, c.light_red },
+    })
+    section('which', {
+        { 'border', blue },
+        { 'cand', cyan, nil, 'bold' },
+        { 'rest', muted },
+        { 'desc', ink },
+        { 'separator_style', muted },
+    })
+    section('confirm', {
+        { 'border', blue },
+        { 'title', blue, nil, 'bold' },
+        { 'body', ink },
+        { 'list', ink },
+        { 'btn_yes', paper, blue, 'bold' },
+        { 'btn_no', ink, c.base6 },
+    })
+    section('spot', {
+        { 'border', blue },
+        { 'title', blue, nil, 'bold' },
+        { 'tbl_col', blue },
+        { 'tbl_cell', ink, selection },
+    })
+    section('notify', { { 'title_info', green }, { 'title_warn', warning }, { 'title_error', red } })
+    section('pick', { { 'border', blue }, { 'active', ink, selection, 'bold' }, { 'inactive', ink } })
+    section('input', { { 'border', blue }, { 'title', blue }, { 'value', ink }, { 'selected', ink, selection } })
+    section('cmp', { { 'border', blue }, { 'active', ink, selection }, { 'inactive', ink } })
+    section('tasks', { { 'border', blue }, { 'title', blue }, { 'hovered', ink, selection, 'bold' } })
+    section('help', { { 'border', blue }, { 'chord', cyan }, { 'action', ink }, { 'hovered', ink, selection, 'bold' } })
+
+    -- Yazi uses the first matching rule; metadata takes priority over MIME and generic styles.
+    lines[#lines + 1] = '\n[filetype]\nrules = ['
+    for _, rule in ipairs {
+        { 'url = "*", is = "orphan"', red, c.light_red, 'bold' },
+        { 'url = "*/", is = "orphan"', red, c.light_red, 'bold' },
+        { 'url = "*", is = "dummy"', red, c.light_red, 'bold' },
+        { 'url = "*/", is = "dummy"', red, c.light_red, 'bold' },
+        { 'url = "*", is = "link"', cyan, nil, 'italic' },
+        { 'url = "*/", is = "link"', cyan, nil, 'italic' },
+        { 'url = "*", is = "sock"', pink, nil, 'bold' },
+        { 'url = "*", is = "fifo"', warning },
+        { 'url = "*", is = "exec"', green, nil, 'bold' },
+        { 'mime = "**/image/*"', amber },
+        { 'mime = "**/{audio,video}/*"', magenta },
+        {
+            'mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}"',
+            red,
+        },
+        { 'mime = "**/application/{pdf,doc,rtf}"', cyan },
+        { 'mime = "vfs/{absent,stale}"', muted },
+        { 'url = "*/"', blue },
+        { 'url = "*"', ink },
+    } do
+        lines[#lines + 1] = '    { ' .. rule[1] .. ', ' .. style(rule[2], rule[3], rule[4]) .. ' },'
+    end
+    lines[#lines + 1] = ']'
+    return text(lines)
+end
+
 function M.render()
     -- colors.lua is pure Lua. Deliberately do not load deepwhite.config or invoke hooks.
     local palette = dofile 'lua/deepwhite/colors.lua'
@@ -405,6 +528,7 @@ executable:
 unimportant:
   font-style: faint]]
     result['vivid_themes_deepwhite.yml'] = text(vivid)
+    result['deepwhite_yazi.toml'] = render_yazi(c)
     return result
 end
 

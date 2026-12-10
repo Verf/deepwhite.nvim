@@ -1,9 +1,9 @@
 # External terminal themes
 
 The generated presets cover **Kitty, WezTerm, Windows Terminal, Xresources,
-Ghostty, Alacritty, Rio, Warp, foot and iTerm2**, plus vivid's `LS_COLORS` theme.
-The expansion includes newer terminals and established alternatives; it is not a
-popularity ranking or a claim to cover every terminal emulator.
+Ghostty, Alacritty, Rio, Warp, foot and iTerm2**, plus vivid's `LS_COLORS` theme
+and a light UI theme for Yazi. The list includes newer terminals and established
+alternatives; it is not a popularity ranking or a claim to cover every terminal emulator.
 
 All terminal presets share the default warm background (`#FAF2EB`), foreground
 and ANSI slots 0–15 from `lua/deepwhite/colors.lua`. The editor can pair dark text
@@ -60,7 +60,7 @@ plugin dependencies. The script reads the pure default palette directly, without
 loading Neovim configuration or executing `on_colors` / `on_highlights`.
 
 Do not edit generated files in `extra/`. Change shared colors in the Lua palette;
-change application-specific fields or vivid's category mapping in the generator.
+change application-specific fields or vivid/Yazi file category mappings in the generator.
 The Windows Terminal cursor shade, terminal tabs, borders and selection settings
 are retained. WezTerm indexed color 16 and Warp's accent follow normal terminal
 blue; WezTerm indexed color 17 remains the background. Kitty URLs use normal green.
@@ -233,6 +233,28 @@ Window transparency is a separate setting, not controlled by color alpha.
 
 Sources: [official preset import and color settings](https://iterm2.com/documentation-preferences-profiles-colors.html),
 [official preset/color structure](https://github.com/gnachman/iTerm2/blob/master/plists/ColorPresets.plist).
+
+## Yazi
+
+Copy [`extra/deepwhite_yazi.toml`](../extra/deepwhite_yazi.toml) to `theme.toml` in your
+Yazi configuration directory, then restart Yazi:
+
+- Linux/macOS: `${XDG_CONFIG_HOME:-$HOME/.config}/yazi/`
+- Windows: `%APPDATA%\yazi\config\`
+- `YAZI_CONFIG_HOME` overrides either path when set to an absolute directory.
+
+If you already have a `theme.toml`, back it up and merge the styles into the existing tables.
+Replace `[filetype].rules` rather than adding a duplicate `rules` key. Clear any active `[flavor]`
+entries if you want to use only DeepWhite. This is a standalone theme for the config format used
+by Yazi 26.9.1, not a flavor installed via `ya pkg`.
+
+DeepWhite styles the file panes, focused rows, tabs, status bar, menus and file types using explicit
+RGB colors. Built-in icons and syntax previews retain Yazi's defaults. Use a light truecolor terminal
+profile so unstyled text and previews remain readable; setting Yazi's paper background via
+`[app].overall.bg` also requires terminal support for OSC 11.
+
+Sources: [Yazi configuration locations](https://yazi-rs.github.io/docs/configuration/overview/),
+[official theme reference](https://yazi-rs.github.io/docs/configuration/theme/).
 
 ## Validation boundary
 

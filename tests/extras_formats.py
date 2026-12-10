@@ -317,6 +317,53 @@ class ExtrasFormats(unittest.TestCase):
             if key != "colors":
                 styles(value, key)
 
+    def test_yazi(self):
+        data = toml("deepwhite_yazi.toml")
+        self.assertEqual(set(data), set("app mgr indicator tabs mode status which confirm spot notify "
+                                        "pick input cmp tasks help filetype".split()))
+        self.assertEqual(data["app"], {"overall": {"bg": self.bg}})
+        self.assertEqual(data["status"]["overall"], {"fg": self.fg, "bg": self.bg})
+        self.assertNotIn("syntect_theme", data["mgr"])
+        for section, key in [("indicator", "current"), ("input", "selected"), ("cmp", "active")]:
+            self.selection(data[section][key]["fg"], data[section][key]["bg"])
+        self.assertNotEqual(data["indicator"]["parent"]["bg"], self.selected)
+
+        # Markers are colored glyphs, not text on their own background.
+        markers = {"copied": self.ansi[2], "cut": self.ansi[1], "marked": self.ansi[6], "selected": self.ansi[3]}
+        for state, color in markers.items():
+            self.assertEqual(data["mgr"][f"marker_{state}"], {"fg": color, "bg": color})
+            if state != "marked":
+                self.assertEqual(data["mgr"][f"count_{state}"], {"fg": self.bg, "bg": color})
+
+        self.assertEqual(set(data["filetype"]), {"rules"})
+        rules = data["filetype"]["rules"]
+        self.assertEqual(rules[-2:], [{"url": "*/", "fg": self.ansi[4]}, {"url": "*", "fg": self.fg}])
+        for url in ("*", "*/"):
+            orphan = next(i for i, rule in enumerate(rules) if rule.get("url") == url and rule.get("is") == "orphan")
+            link = next(i for i, rule in enumerate(rules) if rule.get("url") == url and rule.get("is") == "link")
+            self.assertLess(orphan, link)
+            self.assertEqual(rules[orphan]["fg"], self.ansi[1])
+            self.assertEqual(rules[link]["fg"], self.ansi[6])
+        executable = next(i for i, rule in enumerate(rules) if rule.get("is") == "exec")
+        self.assertEqual(rules[executable]["fg"], self.ansi[2])
+        self.assertLess(executable, next(i for i, rule in enumerate(rules) if "mime" in rule))
+        for rule in rules:
+            self.assertEqual(len({"url", "mime"} & rule.keys()), 1)
+
+        styles = [(f"{section}.{key}", style) for section, entries in data.items() if section != "filetype"
+                  for key, style in entries.items()]
+        styles += [(f"filetype.rules[{i}]", rule) for i, rule in enumerate(rules)]
+        for path, style in styles:
+            with self.subTest(style=path):
+                bg = hex_color(style.get("bg", self.bg))
+                if "fg" not in style:
+                    continue
+                fg = hex_color(style["fg"])
+                if path.startswith("mgr.marker_"):
+                    bg = self.bg
+                minimum = 3 if path == "mgr.border_style" else 7 if fg == self.fg else 4.5
+                self.assertGreaterEqual(contrast(fg, bg), minimum)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

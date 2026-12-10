@@ -788,7 +788,7 @@ local extras = dofile 'tests/extra.lua'
 local generator = dofile 'scripts/generate_extras.lua'
 test('generated extras are deterministic and ignore active user configuration', function()
     local expected = generator.render()
-    eq(#vim.tbl_keys(expected), 11)
+    eq(#vim.tbl_keys(expected), 12)
     theme.setup {
         low_blue_light = true,
         on_colors = function() error 'Extras must not execute user color hooks' end,
@@ -808,11 +808,11 @@ test('extras check detects drift and missing files without writing', function()
             assert(file:close())
         end
         assert(vim.fn.writefile({ 'deliberate drift' }, directory .. '/deepwhite_kitty.conf') == 0)
-        assert(vim.fn.delete(directory .. '/deepwhite_warp.yaml') == 0)
-        local changed = { 'deepwhite_kitty.conf', 'deepwhite_warp.yaml' }
+        assert(vim.fn.delete(directory .. '/deepwhite_yazi.toml') == 0)
+        local changed = { 'deepwhite_kitty.conf', 'deepwhite_yazi.toml' }
         eq(generator.write(true, directory), changed)
         eq(vim.fn.readfile(directory .. '/deepwhite_kitty.conf'), { 'deliberate drift' })
-        eq(vim.fn.filereadable(directory .. '/deepwhite_warp.yaml'), 0)
+        eq(vim.fn.filereadable(directory .. '/deepwhite_yazi.toml'), 0)
         eq(generator.write(false, directory), changed)
         eq(generator.write(true, directory), {})
     end)

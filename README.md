@@ -142,8 +142,9 @@ certification for all plugins, terminal filters or user overrides.
 
 ### External terminal presets
 
-Terminal and vivid presets are available in `extra/`. Expand the quick starts below, or see the
-[detailed terminal guide](docs/TERMINALS.md) for platform-specific notes.
+Terminal presets, a vivid `LS_COLORS` theme, and a Yazi light theme are available in `extra/`.
+Expand the quick starts below, or see the [detailed terminal guide](docs/TERMINALS.md) for
+platform-specific notes.
 
 <details>
 <summary>Supported tools, installation quick starts and preset generation</summary>
@@ -205,6 +206,7 @@ vim.cmd [[colorscheme deepwhite]]
 | `deepwhite_foot.ini` | Include from foot 1.26+ and select `initial-color-theme=light` |
 | `deepwhite.itermcolors` | Import through iTerm2 Profiles → Colors → Color Presets |
 | `vivid_themes_deepwhite.yml` | Generate `LS_COLORS` with `vivid generate /path/to/vivid_themes_deepwhite.yml` |
+| [`deepwhite_yazi.toml`](extra/deepwhite_yazi.toml) | Install as Yazi's `theme.toml` or merge into the existing file |
 
 See [terminal installation and format notes](docs/TERMINALS.md) for exact paths, configuration snippets,
 official sources and validation boundaries. In particular, foot's new `[colors-light]` format replaces
@@ -227,7 +229,7 @@ dark colors and brown-tinted ANSI grays.
 The editor-relative hue/saturation limits no longer apply to terminal defaults. These checks do not certify
 visual style or arbitrary ANSI foreground/background combinations, reverse-video applications,
 transparent backgrounds, or terminal color transformations. Applications that specify their own RGB truecolors do not follow ANSI palette
-changes; vivid's explicit colors are updated separately by the generator.
+changes; the vivid and Yazi themes use explicit colors from the generator.
 
 Do not edit generated extras directly. From the repository root, use Lua 5.1+ / LuaJIT:
 
@@ -367,6 +369,13 @@ For Fish:
 ```fish
 set -gx LS_COLORS (vivid generate /absolute/path/to/deepwhite.nvim/extra/vivid_themes_deepwhite.yml)
 ```
+
+##### Yazi
+
+Copy [`extra/deepwhite_yazi.toml`](extra/deepwhite_yazi.toml) to `~/.config/yazi/theme.toml`
+(Windows: `%APPDATA%\yazi\config\theme.toml`), or merge it into your existing `theme.toml`.
+Restart Yazi. This is a standalone light theme, not a `ya pkg` flavor. Use a light terminal profile
+for readable default text and code previews. See the [Yazi installation notes](docs/TERMINALS.md#yazi).
 
 </details>
 
